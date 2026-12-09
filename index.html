@@ -119,6 +119,7 @@ async function sbInit(){const {data}=await SB.auth.getSession();SBU=data.session
 const loc=SBU?Object.values(db.t).find(x=>!x._pub&&(x.em||'').toLowerCase()==(SBU.email||'').toLowerCase()):null;
 Object.keys(db.t).forEach(k=>{if(!db.t[k]._pub)delete db.t[k]});db.s.a=null;
 if(SBU){if(!(await sbLoadOwner())&&loc){db.t[loc.tk]=loc;db.s.a=loc.tk;sbSnap={};sbPushNow()}sbRealtime()}
+const cc=db.c[db.s.c];if(cc&&cc.tk&&!db.t[cc.tk])await sbPub(cc.tk);
 await Promise.all(Object.keys(db.t).filter(k=>db.t[k]._pub).map(sbPub))}
 const sbSair=async()=>{if(sbCh){SB.removeChannel(sbCh);sbCh=null}nvN=0;nvBadge();await SB.auth.signOut();SBU=null;db.s.a=null;Object.keys(db.t).forEach(k=>{if(!db.t[k]._pub)delete db.t[k]});save();route()};
 function rcvp(){ov(`<div class="sh"><h3>Recuperar senha</h3><p class="mu">Digite o e-mail da conta. Enviaremos um link para criar uma nova senha.</p><label>E-mail</label><input id="xe"><br><br><button onclick="rcvpOk()">Enviar link</button> <button class="g" onclick="$('#lg').remove()">Cancelar</button></div>`)}
@@ -310,7 +311,7 @@ if(h<(sp?360:48))return alert('Prazo de remarcação sem taxa: mínimo de '+(sp?
 bk={tk:t.tk,sid:b.sid,loc:b.loc,date:'',time:'',step:1,rs:id};mdl()}
 async function clr(){const g=i=>$('#'+i).value.trim(),tk=g('rt').toUpperCase(),em=g('re').toLowerCase();
 if(!$('#atc').checked)return alert('Para criar a conta, aceite os Termos de Uso e Privacidade.');
-if(!db.t[tk])return alert('Token não encontrado neste aparelho.');
+if(!db.t[tk]&&!(await sbPub(tk)))return alert('Token não encontrado. Confira o código.');
 if(g('rn').length<3||n55(g('rw')).length<12||!/^\S+@\S+\.\S+$/.test(em)||(!TESTE&&$('#rp').value.length<8))return alert('Confira nome, WhatsApp, e-mail e senha (mín. 8).');
 if(db.c[em])return alert('E-mail já cadastrado.');
 const rc=gcod();db.c[em]={em,tu:new Date().toISOString(),versao_termos_app:TERMOS_APP_VERSAO,nm:g('rn'),wa:n55(g('rw')),tk,pf:[tk],ph:TESTE?'-':await sha($('#rp').value),rh:await rhs(rc)};cv=0;db.s.c=em;save();route();if(!TESTE)alert(msgCod(rc))}
@@ -321,9 +322,9 @@ function dh(m){m=+m||0;const h=m/60|0,r=m%60;return (h?h+'h':'')+(r?(h?String(r)
 function tol(t){const a=+t.atr;return a>0?'Tolerância máxima de atraso: '+a+' minutos após o horário marcado.':''}
 function cts(k){const c=db.c[db.s.c];if(!c||!db.t[k])return alert('Profissional não encontrada neste aparelho.');svp(c,k);c.tk=k;vf=-1;cv=0;save();route()}
 function ctk(){const c=db.c[db.s.c];$('#ctb').innerHTML=`<h3>Minhas profissionais</h3>${pfl(c).map(k=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--ln)"><span><b>${E(db.t[k].brand)}</b> <span class="chip">${k}</span></span>${k==c.tk?'<span class="chip ok">Atual</span>':`<button onclick="cts('${k}')">Selecionar</button>`}</div>`).join('')}<h3>Adicionar outra profissional</h3><label>Token da nova profissional</label><input id="ntk" placeholder="LS-8492" style="text-transform:uppercase"><p id="nte" style="color:var(--er)"></p><button onclick="ctc()">Continuar</button>`}
-function ctc(){const tk=$('#ntk').value.trim().toUpperCase(),t=db.t[tk];if(!t)return $('#nte').textContent='Token não encontrado neste aparelho.';$('#ctb').innerHTML=`<p>Trocar para <b>${E(t.brand)}</b>?</p><button onclick="cts('${tk}')">Sim, confirmar</button> <button class="g" onclick="route()">Cancelar</button>`}
+async function ctc(){const tk=$('#ntk').value.trim().toUpperCase();if(!db.t[tk])await sbPub(tk);const t=db.t[tk];if(!t)return $('#nte').textContent='Token não encontrado. Confira o código.';$('#ctb').innerHTML=`<p>Trocar para <b>${E(t.brand)}</b>?</p><button onclick="cts('${tk}')">Sim, confirmar</button> <button class="g" onclick="route()">Cancelar</button>`}
 function strc(){bk.step=-1;mdl()}
-function gtk(){const tk=$('#ntk').value.trim().toUpperCase();if(!db.t[tk])return $('#nte').textContent='Token não encontrado neste aparelho.';MD.innerHTML='';bk=null;const cc=db.c[db.s.c];if(cc){svp(cc,tk);save()}location.hash=tk}
+async function gtk(){const tk=$('#ntk').value.trim().toUpperCase();if(!db.t[tk])await sbPub(tk);if(!db.t[tk])return $('#nte').textContent='Token não encontrado. Confira o código.';MD.innerHTML='';bk=null;const cc=db.c[db.s.c];if(cc){svp(cc,tk);save()}location.hash=tk}
 function bdu(id,el){db.t[db.s.a].bk.find(x=>x.id==id).d=+el.value||null;save()}
 function kp(){const g=i=>{const e=$('#'+i);return e?e.value:undefined};['nm','em','ci','ba','en'].forEach(k=>{const v=g(k);if(v!==undefined)bk[k]=v});const w=g('ph');if(w!==undefined)bk.wa=w;const a=$('#ac');if(a)bk.ac=a.checked;const a2=$('#ac2');if(a2)bk.ta=a2.checked}
 function ftu(i,k,el){db.t[db.s.a].ft[i][k]=k=='v'?+el.value||0:el.value;save()}
