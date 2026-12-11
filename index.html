@@ -373,6 +373,7 @@ if(!$('#atu').checked)return alert('Para criar a conta, aceite os Termos de Uso 
 if(g('an').split(/\s+/).filter(Boolean).length<2)return alert('Informe o nome completo.');
 if(!docOk(g('ad')))return alert('CPF/CNPJ inválido.');
 if(!/^\S+@\S+\.\S+$/.test(em)||(!TESTE&&$('#ap').value.length<8)||g('ab').length<3)return alert('Confira o nome fantasia, o e-mail e a senha (mín. 8).');
+{const {data:lib}=await SB.rpc('pode_cadastrar',{p_email:em});if(lib===false)return alert('Este e-mail ainda não está liberado para criar conta de profissional. Fale com o responsável pelo app.');}
 {const {data:su,error:se}=await SB.auth.signUp({email:em,password:$('#ap').value});if(se)return alert(/registered/i.test(se.message)?'E-mail já cadastrado.':'Não foi possível criar a conta: '+se.message);if(!su.session)return alert('Conta criada. Confirme o e-mail que enviamos e depois entre pela área da profissional.');SBU=su.user}
 const pre=(g('ab').split(/[\s—-]+/).filter(w=>/^[A-Za-z]/.test(w)).map(w=>w[0]).join('').slice(0,2)||'MA').toUpperCase();let tk;do tk=pre+'-'+(1000+Math.random()*9000|0);while(db.t[tk]||await sbTokenUsado(tk));
 db.t[tk]={tk,tu:new Date().toISOString(),versao_termos_app:TERMOS_APP_VERSAO,brand:g('ab'),tag:'Maquiagem e beleza',logo:/laila\s*sales/i.test(g('ab'))?LOGO:'',lz:/laila\s*sales/i.test(g('ab'))?90:60,nm:g('an'),doc:D(g('ad')),em,wa:'',pk:'',pn:'',pc:'',ls:'17:30',lh:'16:30',ini:'08:00',step:60,fee:0,days:[1,2,3,4,5,6],ct:CT,cv:{},
