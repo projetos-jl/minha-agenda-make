@@ -446,6 +446,19 @@ bk.mpx={qr:data.qr_base64,cc:data.copia_cola};mdl();mpWatch()}
 let mpTm=0;
 function mpWatch(){clearInterval(mpTm);mpTm=setInterval(async()=>{if(!$('#pxc')){clearInterval(mpTm);return}const t=gt(),b=t&&t.bk.find(x=>x.id==bk.b);if(!b){clearInterval(mpTm);return}
 const {data}=await SB.rpc('status_reserva',{p_id:b.id});if(data=='ok'){b.st='ok';save();clearInterval(mpTm);mdl()}},4000)}
+/* -- cliente: atualiza sozinha o status das reservas (confirmada / cancelada), com ou sem conta -- */
+let stBusy=0;
+async function sbStatusCliente(){if(stBusy||(SBU&&db.s.a)||document.hidden)return;stBusy=1;try{
+const hoje=iso(new Date()),alvos={},add=b=>{if(b&&b.id&&b.date>=hoje&&b.st!='x')(alvos[b.id]=alvos[b.id]||[]).push(b)};
+Object.values(db.t).forEach(t=>{if(t._pub)(t.bk||[]).forEach(b=>{if(b.nm)add(b)})});(db.mine||[]).forEach(m=>add(m.b));
+let mudou=0;
+await Promise.all(Object.keys(alvos).map(async id=>{const {data}=await SB.rpc('status_reserva',{p_id:id});
+if(!data||data=='hold')return;alvos[id].forEach(b=>{if(b.st!=data){b.st=data;mudou=1}})}));
+if(mudou){save();if(MD.innerHTML){if(bk&&bk.step==3)mdl()}else if(!document.activeElement.matches('input,select,textarea'))route()}
+}catch(e){console.error('status',e)}finally{stBusy=0}}
+setInterval(sbStatusCliente,15000);setTimeout(sbStatusCliente,3000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sbStatusCliente()});
+
 /* -- avisos: permissão, notificação do sistema (via Service Worker), som, contador e pop-up -- */
 function ntRender(){const b=$('#ntbox');if(!b)return;const p='Notification' in window?Notification.permission:'na';
 b.innerHTML=p=='granted'?'<p>✅ Avisos ativados neste aparelho.</p><p class="mu" style="font-size:13px">Você recebe aviso de nova reserva e de pagamento confirmado enquanto o app estiver aberto ou em segundo plano. Com o app totalmente fechado, o aviso ainda não funciona (precisa de uma etapa extra, o Web Push).</p>':p=='denied'?'<p class="mu">Os avisos estão bloqueados. Libere nas configurações do navegador para este site.</p>':p=='na'?'<p class="mu">Este navegador não suporta avisos. No iPhone, instale o app na Tela de Início primeiro.</p>':'<p class="mu" style="font-size:13px">Receba um aviso na barra do celular quando entrar uma reserva ou um pagamento.</p><button onclick="ntAtivar()">Ativar avisos</button>'}
