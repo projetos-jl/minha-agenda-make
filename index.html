@@ -129,7 +129,7 @@ sbRealtime()}
 db.c={};db.s.c=null;db.mine=[];
 if(SBU&&!db.s.a){const m=SBU.user_metadata||{},c=db.c[SBU.email]={em:SBU.email,nm:m.nm||'',wa:m.wa||'',tk:m.tk||'',pf:m.pf||[],tu:m.tu,versao_termos_app:m.versao_termos_app};db.s.c=SBU.email;sbCMeta=JSON.stringify({nm:c.nm,wa:c.wa,tk:c.tk,pf:c.pf});
 await Promise.all([...new Set([c.tk,...c.pf])].filter(Boolean).map(k=>db.t[k]?0:sbPub(k)));await sbMinhas()}
-await Promise.all(Object.keys(db.t).filter(k=>db.t[k]._pub).map(sbPub))}
+await Promise.all(Object.keys(db.t).filter(k=>db.t[k]._pub).map(sbPub));assVerificar()}
 const sbSair=async()=>{if(sbCh){SB.removeChannel(sbCh);sbCh=null}nvN=0;nvBadge();await SB.auth.signOut();SBU=null;db.s.a=null;Object.keys(db.t).forEach(k=>{if(!db.t[k]._pub)delete db.t[k]});save();route()};
 function rcvp(){ov(`<div class="sh"><h3>Recuperar senha</h3><p class="mu">Digite o e-mail da conta. Enviaremos um link para criar uma nova senha.</p><label>E-mail</label><input id="xe"><br><br><button onclick="rcvpOk()">Enviar link</button> <button class="g" onclick="$('#lg').remove()">Cancelar</button></div>`)}
 async function rcvpOk(){const em=$('#xe').value.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(em))return alert('Digite um e-mail válido.');
@@ -468,18 +468,43 @@ try{SBA=supabase.createClient('https://bzdescapesnxwpuugvcr.supabase.co','sb_pub
 const {error}=await SBA.auth.signInWithPassword({email:em,password:pw});if(error){SBA=null;return alert('E-mail ou senha incorretos.')}
 const {data,error:e2}=await SBA.rpc('admin_listar');if(e2){try{await SBA.auth.signOut()}catch(e){}SBA=null;return alert('Esta conta não é administradora.')}
 admRows=data||[];admTela()}finally{bt.disabled=false}}
-const admSt=r=>{if(!r.pago_ate)return['Sem pagamento','wait'];return r.pago_ate>=iso(new Date())?['Em dia até '+br(r.pago_ate),'ok']:['Vencido em '+br(r.pago_ate),'x']};
-function admTela(){const L=admRows.map(r=>{const st=admSt(r);return `<div class="card" style="text-align:left" data-em="${E(r.email)}"><b>${E(r.nome||r.email)}</b>${r.nome?`<br><span class="mu">${E(r.email)}</span>`:''}<br><span class="chip ${r.liberado?'ok':'wait'}">${r.liberado?'Liberado':'Fora da lista'}</span> <span class="chip ${r.token?'ok':'wait'}">${r.token?'Conta criada · '+E(r.token):'Ainda não criou conta'}</span>${r.liberado?`<br><span class="chip ${st[1]}">${E(st[0])}</span><br><button onclick="admAcao('pagar',this)">+30 dias</button> <button class="g" onclick="admAcao('zerar',this)">Zerar pagamento</button> <button class="g" onclick="admAcao('remover',this)">Remover liberação</button>`:`<br><button onclick="admAcao('liberar',this)">Liberar e controlar</button>`}</div>`}).join('')||'<p class="mu">Nenhum e-mail ainda.</p>';
+const admSt=r=>{if(!r.pago_ate)return['Sem cobrança (isenta)','wait'];return r.pago_ate>=iso(new Date())?['Em dia até '+br(r.pago_ate),'ok']:['Vencido em '+br(r.pago_ate),'x']};
+function admTela(){const L=admRows.map(r=>{const st=admSt(r);return `<div class="card" style="text-align:left" data-em="${E(r.email)}"><b>${E(r.nome||r.email)}</b>${r.nome?`<br><span class="mu">${E(r.email)}</span>`:''}<br><span class="chip ${r.liberado?'ok':'wait'}">${r.liberado?'Liberado':'Fora da lista'}</span> <span class="chip ${r.token?'ok':'wait'}">${r.token?'Conta criada · '+E(r.token):'Ainda não criou conta'}</span>${r.liberado?`<br><span class="chip ${st[1]}">${E(st[0])}</span><br><button onclick="admAcao('pagar',this,30)">+30 dias</button> <button onclick="admAcao('pagar',this,90)">+90</button> <button onclick="admAcao('pagar',this,365)">+365</button> <button class="g" onclick="admAcao('zerar',this)">Isentar de cobrança</button> <button class="g" onclick="admAcao('remover',this)">Remover liberação</button>`:`<br><button onclick="admAcao('liberar',this)">Liberar e controlar</button>`}</div>`}).join('')||'<p class="mu">Nenhum e-mail ainda.</p>';
 ov(`<div class="sh"><h3>Painel do administrador</h3><p class="mu">Só e-mails liberados criam conta de profissional.</p><label>E-mail a liberar</label><input id="axe" type="email" autocomplete="off"><label>Nome (opcional)</label><input id="axn" autocomplete="off"><br><br><button onclick="admLiberarNovo()">Liberar</button> <button class="g" onclick="admRecarregar()">Atualizar</button> <button class="g" onclick="admFechar()">Sair</button><h3 style="margin-top:18px">Profissionais (${admRows.length})</h3>${L}</div>`)}
 async function admRecarregar(){const {data,error}=await SBA.rpc('admin_listar');if(error)return alert('Não foi possível atualizar: '+error.message);admRows=data||[];admTela()}
 async function admLiberarNovo(){const em=$('#axe').value.trim().toLowerCase(),nm=$('#axn').value.trim();if(!/^\S+@\S+\.\S+$/.test(em))return alert('Digite um e-mail válido.');
 const {error}=await SBA.rpc('admin_liberar',{p_email:em,p_nome:nm});if(error)return alert('Não foi possível liberar: '+error.message);await admRecarregar()}
-async function admAcao(a,btn){const em=btn.closest('[data-em]').dataset.em;let r;
-if(a=='pagar')r=await SBA.rpc('admin_pagar',{p_email:em,p_dias:30});
-else if(a=='zerar'){if(!await ask('Zerar o pagamento de '+em+'?','Zerar','Voltar'))return;r=await SBA.rpc('admin_zerar_pagamento',{p_email:em})}
+async function admAcao(a,btn,dias){const em=btn.closest('[data-em]').dataset.em;let r;
+if(a=='pagar')r=await SBA.rpc('admin_pagar',{p_email:em,p_dias:dias||30});
+else if(a=='zerar'){if(!await ask('Isentar '+em+' da cobrança? Ela passa a usar o app sem prazo, até você marcar um pagamento de novo.','Isentar','Voltar'))return;r=await SBA.rpc('admin_zerar_pagamento',{p_email:em})}
 else if(a=='remover'){if(!await ask('Remover a liberação de '+em+'? Se ela já tem conta, a conta continua existindo.','Remover','Voltar'))return;r=await SBA.rpc('admin_remover',{p_email:em})}
 else r=await SBA.rpc('admin_liberar',{p_email:em,p_nome:''});
 if(r.error)return alert('Não foi possível concluir: '+r.error.message);await admRecarregar()}
+
+/* -- assinatura: aviso 5 dias antes, bloqueio ao vencer e pagamento por Pix -- */
+let ASS=null,assTm=0;
+function assFechar(){clearInterval(assTm);const d=$('#ass');if(d)d.remove()}
+function assDiv(){let d=$('#ass');if(!d){d=document.createElement('div');d.id='ass';d.className='mo';d.style.cssText='z-index:60;align-items:center;background:#000b';document.body.appendChild(d)}return d}
+async function assVerificar(){if(!SBU||!db.s.a)return;
+try{const {data,error}=await SB.rpc('minha_assinatura');if(error||!data)return;ASS=data;
+if(data.estado=='bloqueado'){if(!$('#ass'))assTela(true);return}
+if(data.estado=='aviso'){let v=null;try{v=localStorage.getItem('ass-aviso-'+iso(new Date()))}catch(e){}if(!v&&!$('#ass'))assTela(false);return}
+const d=$('#ass');if(d&&d.dataset.bl=='1')assFechar()}catch(e){console.error('ass',e)}}
+async function assTela(bl){const d=assDiv();d.dataset.bl=bl?'1':'0';const n=ASS?ASS.dias:0;
+const msg=bl?'Para voltar a usar o app, escolha um plano e pague por Pix. O acesso volta assim que o pagamento for confirmado.':(n<=0?'Sua assinatura termina <b>hoje</b>.':'Faltam <b>'+n+' dia'+(n==1?'':'s')+'</b> para o fim da sua assinatura ('+br(ASS.pago_ate)+').')+' Depois disso você perde o acesso até pagar.';
+d.innerHTML=`<div class="sh" style="max-width:420px;border-radius:18px;margin:0 14px;text-align:center"><h3>${bl?'Assinatura vencida':'Sua assinatura está acabando'}</h3><p>${msg}</p><div id="asspl"><p class="mu">Carregando planos…</p></div><br>${bl?'<button class="g" onclick="sbSair().then(assFechar)">Sair da conta</button>':'<button class="g" onclick="assAdiar()">Fechar e continuar usando</button>'}</div>`;
+const {data}=await SB.rpc('assinatura_planos_lista');const b=$('#asspl');if(!b)return;
+b.innerHTML=(data||[]).map(p=>`<button style="display:block;width:100%;margin:8px 0" onclick="assPagar('${E(p.plano)}')">${E(p.nome)} · ${R(p.valor)}<br><small>${p.dias} dias</small></button>`).join('')||'<p class="mu">Planos indisponíveis agora.</p>'}
+function assAdiar(){try{localStorage.setItem('ass-aviso-'+iso(new Date()),'1')}catch(e){}assFechar()}
+async function assPagar(pl){const b=$('#asspl');if(!b)return;b.innerHTML='<p class="mu">Gerando o Pix…</p>';
+const {data}=await SB.functions.invoke('assinatura-pix',{body:{plano:pl}});
+if(!data||!data.ok){alert((data&&data.erro)||'Não foi possível gerar o Pix agora.');return assTela($('#ass').dataset.bl=='1')}
+b.innerHTML=`<p>Plano <b>${E(data.plano)}</b> · <b>${R(data.valor)}</b></p><img alt="QR Code Pix" style="width:200px;max-width:70%;display:block;margin:6px auto;border-radius:8px;background:#fff" src="data:image/png;base64,${data.qr_base64}"><textarea id="asspx" readonly rows="4" onclick="this.select()">${E(data.copia_cola)}</textarea><br><br><button onclick="cp($('#asspx').value)">Copiar código Pix</button><p class="mu">Aguardando o pagamento… esta tela confirma sozinha. O Pix vale por 30 minutos.</p><button class="g" onclick="assTela($('#ass').dataset.bl=='1')">Escolher outro plano</button>`;
+const antes=ASS&&ASS.pago_ate||'';clearInterval(assTm);
+assTm=setInterval(async()=>{if(!$('#asspx')){clearInterval(assTm);return}
+const {data:s}=await SB.rpc('minha_assinatura');if(s&&s.pago_ate&&s.pago_ate>antes){clearInterval(assTm);ASS=s;toast('Pagamento confirmado! Obrigada.');setTimeout(assFechar,1200)}},5000)}
+setInterval(assVerificar,600000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)assVerificar()});
 
 /* -- tela da cliente: Pix automático -- */
 function mpBlock(b){const x=bk.mpx;if(!x)return `<p>Pague com <b>Pix automático</b>: a confirmação é imediata.</p><button onclick="mpPix()">Gerar Pix automático</button>`;
