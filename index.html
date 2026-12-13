@@ -497,8 +497,8 @@ const {data}=await SB.rpc('assinatura_planos_lista');const b=$('#asspl');if(!b)r
 b.innerHTML=(data||[]).map(p=>`<button style="display:block;width:100%;margin:8px 0" onclick="assPagar('${E(p.plano)}')">${E(p.nome)} · ${R(p.valor)}<br><small>${p.dias} dias</small></button>`).join('')||'<p class="mu">Planos indisponíveis agora.</p>'}
 function assAdiar(){try{localStorage.setItem('ass-aviso-'+iso(new Date()),'1')}catch(e){}assFechar()}
 async function assPagar(pl){const b=$('#asspl');if(!b)return;b.innerHTML='<p class="mu">Gerando o Pix…</p>';
-const {data}=await SB.functions.invoke('assinatura-pix',{body:{plano:pl}});
-if(!data||!data.ok){alert((data&&data.erro)||'Não foi possível gerar o Pix agora.');return assVoltar()}
+const {data,error}=await SB.functions.invoke('assinatura-pix',{body:{plano:pl}});
+if(!data||!data.ok){const bx=$('#asspl');if(bx)bx.innerHTML='<p><b>Não foi possível gerar o Pix.</b></p><p class="mu">'+E((data&&data.erro)||(error&&error.message)||'Tente de novo em instantes.')+'</p><button onclick="assVoltar()">Voltar aos planos</button>';return}
 b.innerHTML=`<p>Plano <b>${E(data.plano)}</b> · <b>${R(data.valor)}</b></p><img alt="QR Code Pix" style="width:200px;max-width:70%;display:block;margin:6px auto;border-radius:8px;background:#fff" src="data:image/png;base64,${data.qr_base64}"><textarea id="asspx" readonly rows="4" onclick="this.select()">${E(data.copia_cola)}</textarea><br><br><button onclick="cp($('#asspx').value)">Copiar código Pix</button><p class="mu">Aguardando o pagamento… esta tela confirma sozinha. O Pix vale por 30 minutos.</p><button class="g" onclick="assVoltar()">Escolher outro plano</button>`;
 const antes=ASS&&ASS.pago_ate||'';clearInterval(assTm);
 assTm=setInterval(async()=>{if(!$('#asspx')){clearInterval(assTm);return}
