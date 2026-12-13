@@ -260,7 +260,7 @@ function route(){MD.innerHTML='';rg=0;document.body.classList.remove('hn');const
 if(h=='ADMIN')return adm();if(h=='CONTA')return conta();if(/^[A-Z]{1,3}-\d{4}$/.test(h)){if(cur!=h)vf=-1;cur=h;return vit(h)}land()}
 addEventListener('hashchange',route);
 function ini(){location.hash='';route()}
-function land(m){AP.innerHTML=`<div class="wrap" style="text-align:center;padding-top:4vh"><img class="plt" src="${APPLOGO}" alt="Minha Agenda Make" style="display:block;margin:0 auto;width:min(300px,78vw);height:auto"><h1 class="sr">Minha Agenda Make</h1><p class="mu">Agende sua maquiagem com a profissional de sua confiança.</p>${m?`<p style="color:var(--er)">${m}</p>`:''}<div class="card" style="max-width:380px;margin:18px auto"><label>Token da profissional</label><input id="tk" placeholder="Ex.: LS-8492" style="text-transform:uppercase"><br><br><button onclick="location.hash=$('#tk').value.trim().toUpperCase()">Ver agenda</button></div><div class="lnk"><a class="bt2" href="#conta">${IC0('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>')}Área da cliente</a><a class="bt2" href="#admin">${IC0('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>')}Sou profissional</a></div></div>`}
+function land(m){AP.innerHTML=`<div class="wrap" style="text-align:center;padding-top:4vh"><img class="plt" onclick="admTap()" src="${APPLOGO}" alt="Minha Agenda Make" style="display:block;margin:0 auto;width:min(300px,78vw);height:auto"><h1 class="sr">Minha Agenda Make</h1><p class="mu">Agende sua maquiagem com a profissional de sua confiança.</p>${m?`<p style="color:var(--er)">${m}</p>`:''}<div class="card" style="max-width:380px;margin:18px auto"><label>Token da profissional</label><input id="tk" placeholder="Ex.: LS-8492" style="text-transform:uppercase"><br><br><button onclick="location.hash=$('#tk').value.trim().toUpperCase()">Ver agenda</button></div><div class="lnk"><a class="bt2" href="#conta">${IC0('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>')}Área da cliente</a><a class="bt2" href="#admin">${IC0('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>')}Sou profissional</a></div></div>`}
 /* ===== VITRINE ===== */
 function vcat(t,hp){const pr=s=>(s.fr?'<small class="mu">a partir de </small>':'')+(s.o>s.p?`<s class="mu">${R(s.o)}</s> `:'')+`<b class="pr">${R(s.p)}</b>`;
 return '<div class="vt">'+sob(t)+(hp?'<div class="card" style="text-align:center"><b>Valores e agendamento</b><br><small class="mu">Cadastre-se para ver os valores dos serviços e agendar seu horário.</small><br><br><button onclick="vreg()">Criar conta</button> <button class="g" onclick="rg=0;conta()">Já tenho conta</button></div>':'')
@@ -457,6 +457,29 @@ if(error||!data||!data.ok)return alert((data&&data.erro)||'Não foi possível ex
 const tk=db.s.a;clearTimeout(sbT);sbPend=0;if(sbCh){SB.removeChannel(sbCh);sbCh=null}nvN=0;nvBadge();
 await SB.auth.signOut({scope:'local'});SBU=null;db.s.a=null;Object.keys(db.t).forEach(k=>{if(!db.t[k]._pub)delete db.t[k]});save();$('#lg').remove();route();alert('Conta excluída.')}
 finally{bt.disabled=false}}
+
+/* -- painel do administrador: acesso escondido (5 toques na logo da tela inicial) + e-mail e senha -- */
+let admN=0,admT=0,SBA=null,admRows=[];
+function admTap(){const n=Date.now();if(n-admT>2500)admN=0;admT=n;if(++admN>=5){admN=0;admEntrar()}}
+function admFechar(){if(SBA){try{SBA.auth.signOut()}catch(e){}}SBA=null;admRows=[];const d=$('#lg');if(d)d.remove()}
+function admEntrar(){ov(`<div class="sh" style="max-width:380px;border-radius:18px;margin:0 14px"><h3>Acesso do administrador</h3><label>E-mail</label><input id="ae1" type="email" autocomplete="username"><label>Senha</label><input id="ap1" type="password" autocomplete="current-password"><br><br><button id="ab1" onclick="admLogin()">Entrar</button> <button class="g" onclick="admFechar()">Cancelar</button></div>`)}
+async function admLogin(){const em=$('#ae1').value.trim().toLowerCase(),pw=$('#ap1').value,bt=$('#ab1');if(!em||!pw)return alert('Preencha e-mail e senha.');bt.disabled=true;
+try{SBA=supabase.createClient('https://bzdescapesnxwpuugvcr.supabase.co','sb_publishable_byqvzaFHVf9hDVnqnSR1mQ_0z3PQT_y',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'adm-mem'}});
+const {error}=await SBA.auth.signInWithPassword({email:em,password:pw});if(error){SBA=null;return alert('E-mail ou senha incorretos.')}
+const {data,error:e2}=await SBA.rpc('admin_listar');if(e2){try{await SBA.auth.signOut()}catch(e){}SBA=null;return alert('Esta conta não é administradora.')}
+admRows=data||[];admTela()}finally{bt.disabled=false}}
+const admSt=r=>{if(!r.pago_ate)return['Sem pagamento','wait'];return r.pago_ate>=iso(new Date())?['Em dia até '+br(r.pago_ate),'ok']:['Vencido em '+br(r.pago_ate),'x']};
+function admTela(){const L=admRows.map(r=>{const st=admSt(r);return `<div class="card" style="text-align:left" data-em="${E(r.email)}"><b>${E(r.nome||r.email)}</b>${r.nome?`<br><span class="mu">${E(r.email)}</span>`:''}<br><span class="chip ${r.liberado?'ok':'wait'}">${r.liberado?'Liberado':'Fora da lista'}</span> <span class="chip ${r.token?'ok':'wait'}">${r.token?'Conta criada · '+E(r.token):'Ainda não criou conta'}</span>${r.liberado?`<br><span class="chip ${st[1]}">${E(st[0])}</span><br><button onclick="admAcao('pagar',this)">+30 dias</button> <button class="g" onclick="admAcao('zerar',this)">Zerar pagamento</button> <button class="g" onclick="admAcao('remover',this)">Remover liberação</button>`:`<br><button onclick="admAcao('liberar',this)">Liberar e controlar</button>`}</div>`}).join('')||'<p class="mu">Nenhum e-mail ainda.</p>';
+ov(`<div class="sh"><h3>Painel do administrador</h3><p class="mu">Só e-mails liberados criam conta de profissional.</p><label>E-mail a liberar</label><input id="axe" type="email" autocomplete="off"><label>Nome (opcional)</label><input id="axn" autocomplete="off"><br><br><button onclick="admLiberarNovo()">Liberar</button> <button class="g" onclick="admRecarregar()">Atualizar</button> <button class="g" onclick="admFechar()">Sair</button><h3 style="margin-top:18px">Profissionais (${admRows.length})</h3>${L}</div>`)}
+async function admRecarregar(){const {data,error}=await SBA.rpc('admin_listar');if(error)return alert('Não foi possível atualizar: '+error.message);admRows=data||[];admTela()}
+async function admLiberarNovo(){const em=$('#axe').value.trim().toLowerCase(),nm=$('#axn').value.trim();if(!/^\S+@\S+\.\S+$/.test(em))return alert('Digite um e-mail válido.');
+const {error}=await SBA.rpc('admin_liberar',{p_email:em,p_nome:nm});if(error)return alert('Não foi possível liberar: '+error.message);await admRecarregar()}
+async function admAcao(a,btn){const em=btn.closest('[data-em]').dataset.em;let r;
+if(a=='pagar')r=await SBA.rpc('admin_pagar',{p_email:em,p_dias:30});
+else if(a=='zerar'){if(!await ask('Zerar o pagamento de '+em+'?','Zerar','Voltar'))return;r=await SBA.rpc('admin_zerar_pagamento',{p_email:em})}
+else if(a=='remover'){if(!await ask('Remover a liberação de '+em+'? Se ela já tem conta, a conta continua existindo.','Remover','Voltar'))return;r=await SBA.rpc('admin_remover',{p_email:em})}
+else r=await SBA.rpc('admin_liberar',{p_email:em,p_nome:''});
+if(r.error)return alert('Não foi possível concluir: '+r.error.message);await admRecarregar()}
 
 /* -- tela da cliente: Pix automático -- */
 function mpBlock(b){const x=bk.mpx;if(!x)return `<p>Pague com <b>Pix automático</b>: a confirmação é imediata.</p><button onclick="mpPix()">Gerar Pix automático</button>`;
