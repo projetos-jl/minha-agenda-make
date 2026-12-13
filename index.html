@@ -368,7 +368,7 @@ function tVt(t){return `<h2>Vitrine</h2><p class="mu">É assim que as clientes v
 function adm(){const t=db.t[db.s.a];
 if(!t){AP.innerHTML=`<div class="wrap"><h1>Painel da profissional</h1><div class="card" style="max-width:440px;margin:auto">${rg?`<h3>Criar conta</h3><label>Nome completo</label><input id="an" autocomplete="off"><label>Nome fantasia (como as clientes vão ver)</label><input id="ab" autocomplete="off" placeholder="Ex.: Laila Sales — Make Up Artist"><label>CPF ou CNPJ</label><input id="ad" inputmode="numeric"><label>E-mail</label><input id="ae" type="email" name="email" inputmode="email" autocomplete="username">${TESTE?'':'<label>Senha (mín. 8)</label><input id="ap" type="password" name="new-password" autocomplete="new-password">'}<label class="dy" style="margin:14px 0"><input type="checkbox" id="atu"> <span>Li e aceito os <a href="#" onclick="termosApp();return false">Termos de Uso e Privacidade</a></span></label><button onclick="adr()">Criar conta e gerar token</button> <button class="g" onclick="rg=0;adm()">Voltar</button>`:`<h3>Entrar</h3>${TESTE?'<p class="mu" style="margin:0 0 6px">Modo de teste: entrada sem senha.</p>':''}<label>E-mail</label><input id="ie" type="email" name="email" inputmode="email" autocomplete="username">${TESTE?'':'<label>Senha</label><input id="ip" type="password" name="password" autocomplete="current-password">'}<br><br><button onclick="adl()">Entrar</button> <button class="g" onclick="rg=1;adm()">Cadastrar</button><br><br><a href="#" onclick="rcvp();return false">Esqueci minha senha</a>`}</div><p style="text-align:center"><a class="bt" href="#" onclick="ini();return false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:7px"><path d="M20 12H5M11 5l-7 7 7 7"/></svg>Início</a></p></div>`;return}
 const T={ag:tAg,vt:tVt,sv:tSv,fi:tFi,aj:t=>tAj(t)+cardAssinatura()+cardExcluir()};
-AP.innerHTML=hd(t,'Gestão')+`<div class="wrap"><div class="seg" style="align-items:center"><span class="chip">Token ${t.tk}</span><button class="g" onclick="cp('${t.tk}')">Copiar token</button><button class="g" onclick="cp(location.href.split('#')[0]+'#${t.tk}')">Copiar link da vitrine</button><button class="g" onclick="sbSair()">Sair</button></div><div style="height:12px"></div>${T[at](t)}</div>`+nv([['ag','Agenda',IC.ag,"at='ag';adm()"],['vt','Vitrine',IC.vt,"at='vt';adm()"],['sv','Serviços',IC.sv,"at='sv';adm()"],['fi','Financeiro',IC.fi,"at='fi';adm()"],['aj','Ajustes',IC.aj,"at='aj';adm()"]],at)}
+AP.innerHTML=hd(t,'Gestão')+`<div class="wrap"><div class="seg" style="align-items:center"><span class="chip">Token ${t.tk}</span><button class="g" onclick="cp('${t.tk}')">Copiar token</button><button class="g" onclick="cp(location.href.split('#')[0]+'#${t.tk}')">Copiar link da vitrine</button><button class="g" onclick="sbSair()">Sair</button></div>${assLinhaInit()}<div style="height:12px"></div>${T[at](t)}</div>`+nv([['ag','Agenda',IC.ag,"at='ag';adm()"],['vt','Vitrine',IC.vt,"at='vt';adm()"],['sv','Serviços',IC.sv,"at='sv';adm()"],['fi','Financeiro',IC.fi,"at='fi';adm()"],['aj','Ajustes',IC.aj,"at='aj';adm()"]],at)}
 async function adl(){const em=$('#ie').value.trim().toLowerCase(),pw=$('#ip').value,{error}=await SB.auth.signInWithPassword({email:em,password:pw});if(error)return alert('E-mail ou senha incorretos.');await sbInit();if(!db.s.a)return alert('Esta conta não tem perfil de profissional.');route()}
 let proBusy=0;
 async function criarPerfilPro(ab,an,ad,em){const pre=(ab.split(/[\s—-]+/).filter(w=>/^[A-Za-z]/.test(w)).map(w=>w[0]).join('').slice(0,2)||'MA').toUpperCase();let tk;do tk=pre+'-'+(1000+Math.random()*9000|0);while(db.t[tk]||await sbTokenUsado(tk));
@@ -482,11 +482,11 @@ else r=await SBA.rpc('admin_liberar',{p_email:em,p_nome:''});
 if(r.error)return alert('Não foi possível concluir: '+r.error.message);await admRecarregar()}
 
 /* -- assinatura: aviso 5 dias antes, bloqueio ao vencer e pagamento por Pix -- */
-let ASS=null,assTm=0;
+let ASS=null,assTm=0,assT=0;
 function assFechar(){clearInterval(assTm);const d=$('#ass');if(d)d.remove()}
 function assDiv(){let d=$('#ass');if(!d){d=document.createElement('div');d.id='ass';d.className='mo';d.style.cssText='z-index:60;align-items:center;background:#000b';document.body.appendChild(d)}return d}
 async function assVerificar(){if(!SBU||!db.s.a)return;
-try{const {data,error}=await SB.rpc('minha_assinatura');if(error||!data){console.error('assinatura',error);return}ASS=data;
+try{const {data,error}=await SB.rpc('minha_assinatura');if(error||!data){console.error('assinatura',error);return}ASS=data;assT=Date.now();
 if(data.estado=='bloqueado'){if(!$('#ass'))assTela(true);return}
 if(data.estado=='aviso'){let v=null;try{v=localStorage.getItem('ass-aviso-'+iso(new Date()))}catch(e){}if(!v&&!$('#ass'))assTela(false);return}
 const d=$('#ass');if(d&&d.dataset.bl=='1')assFechar()}catch(e){console.error('ass',e)}}
@@ -503,6 +503,10 @@ b.innerHTML=`<p>Plano <b>${E(data.plano)}</b> · <b>${R(data.valor)}</b></p><img
 const antes=ASS&&ASS.pago_ate||'';clearInterval(assTm);
 assTm=setInterval(async()=>{if(!$('#asspx')){clearInterval(assTm);return}
 const {data:s}=await SB.rpc('minha_assinatura');if(s&&s.pago_ate&&s.pago_ate>antes){clearInterval(assTm);ASS=s;toast('Pagamento confirmado! Obrigada.');setTimeout(()=>{assFechar();assCardLoad()},1200)}},5000)}
+function assLinhaInit(){setTimeout(assLinhaLoad,60);return '<div id="assline" class="mu" style="font-size:.82rem;margin-top:8px"></div>'}
+async function assLinhaLoad(){if(!ASS||Date.now()-assT>60000){const {data}=await SB.rpc('minha_assinatura');if(data){ASS=data;assT=Date.now()}}
+const b=$('#assline'),a=ASS;if(!b||!a||a.estado=='sem_cobranca'||a.estado=='bloqueado')return;
+b.innerHTML=`<a href="#" onclick="assTela(false,true);return false" style="color:inherit">${a.pagou?'Plano ativo':'Teste grátis'} até <b>${br(a.pago_ate)}</b> · ver planos</a>`}
 function assVoltar(){const d=$('#ass');if(d)assTela(d.dataset.bl=='1',d.dataset.man=='1')}
 function cardAssinatura(){setTimeout(assCardLoad,80);return `<h2>Minha assinatura</h2><div class="card" id="assbox"><p class="mu">Carregando…</p></div>`}
 async function assCardLoad(){const b=$('#assbox');if(!b)return;
