@@ -101,9 +101,9 @@ const {data:rs}=await SB.from('reservas').select('dados,status').eq('token',p.to
 const t=db.t[p.token]={...p.publico,...p.privado,tk:p.token,em:p.email,bk:(rs||[]).map(r=>({...r.dados,st:r.status}))};
 sbSnap={};t.bk.forEach(b=>sbSnap[b.id]=JSON.stringify(b));db.s.a=p.token;return true}
 function sbPush(){if(SBU&&!db.s.a&&db.s.c){clearTimeout(sbCT);sbCT=setTimeout(sbPushCliente,800);return}if(!SBU||!db.s.a||!db.t[db.s.a])return;sbPend=1;clearTimeout(sbT);sbT=setTimeout(sbPushNow,800)}
-async function sbPushNow(){const t=db.t[db.s.a];try{if(!SBU||!t)return;const {bk,doc,ex,cx,ph,rh,em,...pub}=t;
+async function sbPushNow(){const t=db.t[db.s.a];try{if(!SBU||!t)return;const {data:{session:ss}}=await SB.auth.getSession();if(!ss)return alert('Sua sessão expirou. Entre novamente na sua conta.');SBU=ss.user;const {bk,doc,ex,cx,ph,rh,em,...pub}=t;
 const a=await SB.from('profissionais').upsert({token:t.tk,user_id:SBU.id,email:em||SBU.email,publico:pub,privado:{doc,ex,cx}},{onConflict:'token'});
-if(a.error)return alert('Não consegui salvar na nuvem: '+a.error.message);
+if(a.error)return alert('Não consegui salvar na nuvem: '+a.error.message+' [diagnóstico: '+SBU.email+', sessão até '+new Date((ss.expires_at||0)*1000).toLocaleTimeString()+']');
 const ch=bk.filter(x=>sbSnap[x.id]!==JSON.stringify(x));
 if(ch.length){const r=await SB.from('reservas').upsert(ch.map(x=>({id:x.id,token:t.tk,data:x.date,hora:x.time,duracao:sbDur(t,x),status:x.st||'ok',dados:x})),{onConflict:'id'});
 if(r.error)alert('Não consegui salvar as reservas: '+r.error.message);else ch.forEach(x=>sbSnap[x.id]=JSON.stringify(x))}}finally{sbPend=0}}
@@ -115,7 +115,7 @@ async function sbMinhas(){if(!SBU)return;const {data}=await SB.from('reservas').
 db.mine=(data||[]).map(r=>({tk:r.token,b:{...r.dados,st:r.status}}));await Promise.all([...new Set(db.mine.map(m=>m.tk))].map(k=>db.t[k]?0:sbPub(k)))}
 async function sbPushCliente(){const c=db.c[db.s.c];if(!SBU||!c)return;const d={nm:c.nm,wa:c.wa,tk:c.tk,pf:c.pf||[]},j=JSON.stringify(d);if(j==sbCMeta)return;sbCMeta=j;await SB.auth.updateUser({data:d})}
 const sbTokenUsado=async tk=>{const {data}=await SB.rpc('perfil_publico',{p_token:tk});return !!data};
-const sbSairC=async()=>{await SB.auth.signOut();SBU=null;db.s.c=null;db.c={};db.mine=[];save();route()};
+const sbSairC=async()=>{await SB.auth.signOut({scope:'local'});SBU=null;db.s.c=null;db.c={};db.mine=[];save();route()};
 async function sbPub(tk){if(db.t[tk]&&!db.t[tk]._pub)return true;const {data:p}=await SB.rpc('perfil_publico',{p_token:tk});if(!p)return false;
 const {data:o}=await SB.rpc('horarios_ocupados',{p_token:tk}),mine=db.t[tk]?db.t[tk].bk.filter(b=>b.nm):[];
 db.t[tk]={...p,tk,ex:[],_pub:1,bk:[...mine,...(o||[]).map((r,i)=>({id:'o'+i,sid:'',date:r.data,time:r.hora,d:r.duracao,st:r.status=='hold'?'ok':r.status}))]};return true}
@@ -130,7 +130,7 @@ db.c={};db.s.c=null;db.mine=[];
 if(SBU&&!db.s.a){const m=SBU.user_metadata||{},c=db.c[SBU.email]={em:SBU.email,nm:m.nm||'',wa:m.wa||'',tk:m.tk||'',pf:m.pf||[],tu:m.tu,versao_termos_app:m.versao_termos_app};db.s.c=SBU.email;sbCMeta=JSON.stringify({nm:c.nm,wa:c.wa,tk:c.tk,pf:c.pf});
 await Promise.all([...new Set([c.tk,...c.pf])].filter(Boolean).map(k=>db.t[k]?0:sbPub(k)));await sbMinhas()}
 await Promise.all(Object.keys(db.t).filter(k=>db.t[k]._pub).map(sbPub));assVerificar()}
-const sbSair=async()=>{if(sbCh){SB.removeChannel(sbCh);sbCh=null}nvN=0;nvBadge();await SB.auth.signOut();SBU=null;db.s.a=null;Object.keys(db.t).forEach(k=>{if(!db.t[k]._pub)delete db.t[k]});save();route()};
+const sbSair=async()=>{if(sbCh){SB.removeChannel(sbCh);sbCh=null}nvN=0;nvBadge();await SB.auth.signOut({scope:'local'});SBU=null;db.s.a=null;Object.keys(db.t).forEach(k=>{if(!db.t[k]._pub)delete db.t[k]});save();route()};
 function rcvp(){ov(`<div class="sh"><h3>Recuperar senha</h3><p class="mu">Digite o e-mail da conta. Enviaremos um link para criar uma nova senha.</p><label>E-mail</label><input id="xe"><br><br><button onclick="rcvpOk()">Enviar link</button> <button class="g" onclick="$('#lg').remove()">Cancelar</button></div>`)}
 async function rcvpOk(){const em=$('#xe').value.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(em))return alert('Digite um e-mail válido.');
 const {error}=await SB.auth.resetPasswordForEmail(em,{redirectTo:location.href.split('#')[0]});$('#lg').remove();alert(error?'Não foi possível enviar agora: '+error.message:'Se o e-mail existir, o link foi enviado. Veja também o spam.')}
@@ -461,12 +461,12 @@ finally{bt.disabled=false}}
 /* -- painel do administrador: acesso escondido (5 toques na logo da tela inicial) + e-mail e senha -- */
 let admN=0,admT=0,SBA=null,admRows=[];
 function admTap(){const n=Date.now();if(n-admT>2500)admN=0;admT=n;if(++admN>=5){admN=0;admEntrar()}}
-function admFechar(){if(SBA){try{SBA.auth.signOut()}catch(e){}}SBA=null;admRows=[];const d=$('#lg');if(d)d.remove()}
+function admFechar(){if(SBA){try{SBA.auth.signOut({scope:'local'})}catch(e){}}SBA=null;admRows=[];const d=$('#lg');if(d)d.remove()}
 function admEntrar(){ov(`<div class="sh" style="max-width:380px;border-radius:18px;margin:0 14px"><h3>Acesso do administrador</h3><label>E-mail</label><input id="ae1" type="email" autocomplete="username"><label>Senha</label><input id="ap1" type="password" autocomplete="current-password"><br><br><button id="ab1" onclick="admLogin()">Entrar</button> <button class="g" onclick="admFechar()">Cancelar</button></div>`)}
 async function admLogin(){const em=$('#ae1').value.trim().toLowerCase(),pw=$('#ap1').value,bt=$('#ab1');if(!em||!pw)return alert('Preencha e-mail e senha.');bt.disabled=true;
 try{SBA=supabase.createClient('https://bzdescapesnxwpuugvcr.supabase.co','sb_publishable_byqvzaFHVf9hDVnqnSR1mQ_0z3PQT_y',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'adm-mem'}});
 const {error}=await SBA.auth.signInWithPassword({email:em,password:pw});if(error){SBA=null;return alert('E-mail ou senha incorretos.')}
-const {data,error:e2}=await SBA.rpc('admin_listar');if(e2){try{await SBA.auth.signOut()}catch(e){}SBA=null;return alert('Esta conta não é administradora.')}
+const {data,error:e2}=await SBA.rpc('admin_listar');if(e2){try{await SBA.auth.signOut({scope:'local'})}catch(e){}SBA=null;return alert('Esta conta não é administradora.')}
 admRows=data||[];admTela()}finally{bt.disabled=false}}
 const admSt=r=>{if(!r.pago_ate)return['Sem cobrança (isenta)','wait'];return r.pago_ate>=iso(new Date())?['Em dia até '+br(r.pago_ate),'ok']:['Vencido em '+br(r.pago_ate),'x']};
 function admTela(){const L=admRows.map(r=>{const st=admSt(r);return `<div class="card" style="text-align:left" data-em="${E(r.email)}"><b>${E(r.nome||r.email)}</b>${r.nome?`<br><span class="mu">${E(r.email)}</span>`:''}<br><span class="chip ${r.liberado?'ok':'wait'}">${r.liberado?'Liberado':'Fora da lista'}</span> <span class="chip ${r.token?'ok':'wait'}">${r.token?'Conta criada · '+E(r.token):'Ainda não criou conta'}</span>${r.liberado?`<br><span class="chip ${st[1]}">${E(st[0])}</span><br><button onclick="admAcao('pagar',this,30)">+30 dias</button> <button onclick="admAcao('pagar',this,90)">+90</button> <button onclick="admAcao('pagar',this,365)">+365</button> <button class="g" onclick="admAcao('zerar',this)">Isentar de cobrança</button> <button class="g" onclick="admAcao('remover',this)">Remover liberação</button>`:`<br><button onclick="admAcao('liberar',this)">Liberar e controlar</button>`}</div>`}).join('')||'<p class="mu">Nenhum e-mail ainda.</p>';
