@@ -73,7 +73,7 @@ body.hn{padding-bottom:92px}
 .vt .sbd h3,.vt .stx h3{font:600 19px/1.2 'Cormorant Garamond',Georgia,serif;letter-spacing:.03em}
 .vt .pl button{border-radius:22px}.stx ul{margin:0;padding-left:18px}
 /* agenda visual */
-.agc{background:var(--cd);border:1px solid var(--ln);border-radius:18px;padding:12px;margin:8px 0}
+.agc{background:transparent;border:0;border-radius:0;padding:4px 0;margin:8px 0}
 .agh{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .agti{font-size:16px}
 .agn{display:flex;gap:6px;align-items:center}.agn button{padding:6px 12px;font-size:14px}
@@ -82,7 +82,7 @@ body.hn{padding-bottom:92px}
 .agt button.agon{background:#2f6bff!important;color:#fff!important}
 .agw{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .agrow{display:flex}
-.agtm{width:44px;flex:none;position:sticky;left:0;z-index:3;background:var(--cd);font-size:11px;color:var(--mu)}
+.agtm{width:44px;flex:none;position:sticky;left:0;z-index:3;background:var(--bg);font-size:11px;color:var(--mu)}
 .agtm span{position:absolute;right:6px;transform:translateY(-50%)}
 .agch{flex:1;text-align:center;padding:6px 2px;border-left:1px solid var(--ln);font-size:13px;display:flex;align-items:center;justify-content:center;flex-direction:column;min-width:0}
 .agch small{color:var(--mu);font-size:11px;text-transform:uppercase}
@@ -111,6 +111,11 @@ body.hn{padding-bottom:92px}
 .agmc.aghj{outline:2px solid #2f6bff}
 .agmc small{display:block;color:var(--mu);font-size:10px}
 .agdots{min-height:12px}.agdots i{display:inline-block;width:9px;height:9px;border-radius:50%;margin:1px}
+/* sub-telas (Ajustes e Serviços) */
+.ajit{display:flex;align-items:center;gap:12px;cursor:pointer;padding:14px 16px;margin:8px 0}
+.ajit>div{flex:1;min-width:0}.ajit span{display:block;font-size:13px}
+.ajit i{font-style:normal;font-size:24px;color:var(--mu);margin-left:auto}
+.ajit img{width:52px;height:52px;border-radius:10px;object-fit:cover;flex:none}
 </style><script src="supabase.js"></script><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#f8efec"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Agenda Make"></head><body><div id="app"></div><div id="md"></div><div class="fo"><a href="#" onclick="termosApp();return false">Termos de Uso e Privacidade</a></div><div id="ts" class="ts"></div>
 <script>
 const $=s=>document.querySelector(s),AP=$('#app'),MD=$('#md'),
@@ -406,8 +411,8 @@ function tVt(t){return `<h2>Vitrine</h2><p class="mu">É assim que as clientes v
 /* ===== ADMIN ===== */
 function adm(){const t=db.t[db.s.a];
 if(!t){AP.innerHTML=`<div class="wrap"><h1>Painel da profissional</h1><div class="card" style="max-width:440px;margin:auto">${rg?`<h3>Criar conta</h3><label>Nome completo</label><input id="an" autocomplete="off"><label>Nome fantasia (como as clientes vão ver)</label><input id="ab" autocomplete="off" placeholder="Ex.: Laila Sales — Make Up Artist"><label>CPF ou CNPJ</label><input id="ad" inputmode="numeric"><label>E-mail</label><input id="ae" type="email" name="email" inputmode="email" autocomplete="username">${TESTE?'':'<label>Senha (mín. 8)</label><input id="ap" type="password" name="new-password" autocomplete="new-password">'}<label class="dy" style="margin:14px 0"><input type="checkbox" id="atu"> <span>Li e aceito os <a href="#" onclick="termosApp();return false">Termos de Uso e Privacidade</a></span></label><button onclick="adr()">Criar conta e gerar token</button> <button class="g" onclick="rg=0;adm()">Voltar</button>`:`<h3>Entrar</h3>${TESTE?'<p class="mu" style="margin:0 0 6px">Modo de teste: entrada sem senha.</p>':''}<label>E-mail</label><input id="ie" type="email" name="email" inputmode="email" autocomplete="username">${TESTE?'':'<label>Senha</label><input id="ip" type="password" name="password" autocomplete="current-password">'}<br><br><button onclick="adl()">Entrar</button> <button class="g" onclick="rg=1;adm()">Cadastrar</button><br><br><a href="#" onclick="rcvp();return false">Esqueci minha senha</a>`}</div><p style="text-align:center"><a class="bt" href="#" onclick="ini();return false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:7px"><path d="M20 12H5M11 5l-7 7 7 7"/></svg>Início</a></p></div>`;return}
-const T={ag:tAg,vt:tVt,sv:tSv,fi:tFi,aj:t=>tAj(t)+cardAssinatura()+cardExcluir()};
-AP.innerHTML=hd(t,'Gestão')+`<div class="wrap"><div class="seg" style="align-items:center"><span class="chip">Token ${t.tk}</span><button class="g" onclick="cp('${t.tk}')">Copiar token</button><button class="g" onclick="cp(location.href.split('#')[0]+'#${t.tk}')">Copiar link da vitrine</button><button class="g" onclick="sbSair()">Sair</button></div>${assLinhaInit()}<div style="height:12px"></div>${T[at](t)}</div>`+nv([['ag','Agenda',IC.ag,"at='ag';adm()"],['vt','Vitrine',IC.vt,"at='vt';adm()"],['sv','Serviços',IC.sv,"at='sv';adm()"],['fi','Financeiro',IC.fi,"at='fi';adm()"],['aj','Ajustes',IC.aj,"at='aj';adm()"]],at)}
+const T={ag:tAg,vt:tVt,sv:svVista,fi:tFi,aj:t=>ajMenu(tAj(t)+cardAssinatura()+cardExcluir())};
+AP.innerHTML=hd(t,'Gestão')+`<div class="wrap"><div class="seg" style="align-items:center"><span class="chip">Token ${t.tk}</span><button class="g" onclick="cp('${t.tk}')">Copiar token</button><button class="g" onclick="cp(location.href.split('#')[0]+'#${t.tk}')">Copiar link da vitrine</button><button class="g" onclick="sbSair()">Sair</button></div>${assLinhaInit()}<div style="height:12px"></div>${T[at](t)}</div>`+nv([['ag','Agenda',IC.ag,"at='ag';adm()"],['vt','Vitrine',IC.vt,"at='vt';adm()"],['sv','Serviços',IC.sv,"svS='';at='sv';adm()"],['fi','Financeiro',IC.fi,"at='fi';adm()"],['aj','Ajustes',IC.aj,"ajS='';at='aj';adm()"]],at)}
 async function adl(){const em=$('#ie').value.trim().toLowerCase(),pw=$('#ip').value,{error}=await SB.auth.signInWithPassword({email:em,password:pw});if(error)return alert('E-mail ou senha incorretos.');await sbInit();if(!db.s.a)return alert('Esta conta não tem perfil de profissional.');route()}
 let proBusy=0;
 async function criarPerfilPro(ab,an,ad,em){const pre=(ab.split(/[\s—-]+/).filter(w=>/^[A-Za-z]/.test(w)).map(w=>w[0]).join('').slice(0,2)||'MA').toUpperCase();let tk;do tk=pre+'-'+(1000+Math.random()*9000|0);while(db.t[tk]||await sbTokenUsado(tk));
@@ -600,6 +605,22 @@ return `<div class="agmg">${['D','S','T','Q','Q','S','S'].map(x=>`<div class="ag
 function agVer(id){const t=db.t[db.s.a],b=t&&t.bk.find(x=>x.id==id);if(!b)return;const du=Math.max(+sbDur(t,b)||60,30),f=agMin(b.time)+du;
 ov(`<div class="sh" style="max-width:420px;border-radius:18px;margin:0 14px"><h3>${E(b.nm||'Reserva')}</h3><p class="mu">${br(b.date)} · ${b.time}–${agHM(f)} · ${E(b.sn||'')}</p><p><span class="chip ${pst(b)[1]}">${pst(b)[0]}</span> <span class="chip ${b.st}">${stl(b)}</span></p><p>${b.loc=='h'?'Domicílio'+(b.ad?' — '+E(ads(b.ad)):''):'Estúdio'}<br>Total ${R(ow(b))} · recebido ${R(pd(b))}</p><a class="bt g" target="_blank" rel="noopener" href="${wl(b.wa,'Olá '+b.nm+'! Sobre sua reserva de '+b.sn+' em '+br(b.date)+' às '+b.time+'.')}">WhatsApp</a>${b.st=='hold'||b.st=='wait'?` <button onclick="$('#lg').remove();bst('${b.id}','ok')">Confirmar sinal</button>`:''}${b.st=='ok'&&pd(b)<ow(b)?` <button onclick="$('#lg').remove();bst('${b.id}','full')">Receber saldo</button>`:''}${b.st!='x'?` <button class="g" onclick="$('#lg').remove();bst('${b.id}','x')">Cancelar</button>`:''} <button class="g" onclick="$('#lg').remove()">Fechar</button></div>`)}
 
+/* -- sub-telas: Ajustes e Serviços em partes menores -- */
+let ajS='',svS='';
+const ajHint={'Marca e logo':'Nome, logo e frase de apresentação','Contato e Pix':'WhatsApp, chave Pix e sinal','Pix automático (Mercado Pago)':'Receber o sinal sozinho pelo Mercado Pago','Avisos no celular':'Notificações de novas reservas','Agenda':'Dias de atendimento e deslocamento','Categorias da vitrine':'Grupos de serviços na vitrine','Sobre a profissional':'Texto de apresentação','Portfólio':'Fotos dos seus trabalhos','Termos de reserva':'Contrato que a cliente aceita ao reservar','Minha assinatura':'Plano, prazo e pagamento','Excluir conta':'Apagar tudo para sempre'};
+function ajAbrir(k){ajS=k;window.scrollTo(0,0);adm()}
+function ajVoltar(){ajS='';window.scrollTo(0,0);adm()}
+function ajMenu(h){const P=h.split(/(?=<h2>)/).filter(x=>x.trim()).map(x=>{const m=x.match(/^<h2>([\s\S]*?)<\/h2>/);return{t:m?m[1]:'',h:x}});
+const pre=P.length&&!P[0].t?P.shift().h:'',cur=P.find(p=>p.t&&p.t==ajS);
+if(cur)return `<button class="g" onclick="ajVoltar()">‹ Ajustes</button>${cur.h}`;
+return pre+P.map(p=>`<div class="card ajit" data-k="${E(p.t)}" onclick="ajAbrir(this.dataset.k)"><div><b>${p.t}</b><span class="mu">${E(ajHint[p.t]||'')}</span></div><i>›</i></div>`).join('')}
+function svAbrir(id){svS=id;window.scrollTo(0,0);adm()}
+function svVoltar(){svS='';window.scrollTo(0,0);adm()}
+function svNovo(){svn();const t=db.t[db.s.a];if(t&&t.sv[0]){svS=t.sv[0].id;window.scrollTo(0,0);adm()}}
+function svVista(t){const h=tSv(t),mk='<div class="card"><h3>Editar serviço:',P=h.split(mk),head=P.shift().replace('onclick="svn()"','onclick="svNovo()"');
+if(P.length!=t.sv.length)return h;const cards=P.map(x=>mk+x),i=t.sv.findIndex(s=>s.id==svS);
+if(i>=0)return `<button class="g" onclick="svVoltar()">‹ Serviços</button>${cards[i]}`;
+return head+t.sv.map(s=>`<div class="card ajit" data-k="${E(s.id)}" onclick="svAbrir(this.dataset.k)">${s.img?`<img src="${E(s.img)}" alt="">`:''}<div><b>${E(s.n)}</b>${s.hide?' <span class="chip">pausado</span>':''}<span class="mu">${R(+s.p||0)} · ${+s.d?s.d+' min':'tempo a definir'}</span></div><i>›</i></div>`).join('')}
 /* -- tela da cliente: Pix automático -- */
 function mpBlock(b){const x=bk.mpx;if(!x)return `<p>Pague com <b>Pix automático</b>: a confirmação é imediata.</p><button onclick="mpPix()">Gerar Pix automático</button>`;
 return `<img alt="QR Code Pix" style="width:200px;max-width:70%;display:block;margin:6px auto;border-radius:8px;background:#fff" src="data:image/png;base64,${x.qr}"><textarea id="pxc" readonly rows="4" onclick="this.select()">${E(x.cc)}</textarea><br><br><button onclick="cp($('#pxc').value)">Copiar código Pix</button><p class="mu">Aguardando o pagamento… esta tela confirma sozinha.</p>`}
