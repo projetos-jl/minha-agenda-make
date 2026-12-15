@@ -358,7 +358,7 @@ if(!c){AP.innerHTML=`<div class="wrap"><h1>Área da cliente</h1><p class="mu">Co
 const t=db.t[c.tk],L=(db.mine||[]).filter(m=>db.t[m.tk]).map(m=>({b:m.b,x:db.t[m.tk]})).sort((a,b)=>(b.b.date+b.b.time).localeCompare(a.b.date+a.b.time));
 if(t)cur=c.tk;
 const bkl=L.map(({b,x})=>`<div class="card"><b>${E(b.sn)}</b> com ${E(x.brand)} <span class="chip ${b.st}">${stl(b)}</span><br>${br(b.date)} às ${b.time} · ${b.loc=='h'?'Domicílio':'Estúdio'} · ${R(b.tot)}<br><br><small class="mu">Para remarcar, fale com a profissional pelo WhatsApp.</small> <a class="bt g" target="_blank" rel="noopener" href="${wl(x.wa,'Olá! Sobre minha reserva de '+b.sn+' em '+br(b.date)+' às '+b.time+'.')}">WhatsApp</a></div>`).join('')||'<p class="mu">Nenhum agendamento encontrado.</p>';
-AP.innerHTML=(t?hd(t):'')+`<div class="wrap">`+(cv==2?`<div class="card"><b>Olá, ${E(c.nm)}</b> <span class="chip">Token ${c.tk}</span><br><small class="mu">Sua profissional: ${t?E(t.brand):'—'}</small><br><br><button class="g" onclick="ctk()">Trocar profissional</button> <button class="g" onclick="sbSairC()">Sair</button><div id="ctb"></div></div>`:`<p class="mu" style="margin:0 0 8px">Olá, ${E(c.nm)} <span class="chip">Token ${c.tk}</span></p>`+(cv==1?bkl:(t?vcat(t):'<p class="mu">Profissional não encontrada neste aparelho. Use “Trocar profissional” na aba Conta.</p>')))+`</div>`+nv([['0','Serviços',IC.sv,'cv=0;conta()'],['1','Agendamentos',IC.ag,'cv=1;conta()'],['2','Conta',IC.us,'cv=2;conta()']],String(cv))}
+AP.innerHTML=(t?hd(t):'')+`<div class="wrap">`+(cv==2?`<div class="card"><b>Olá, ${E(c.nm)}</b> <span class="chip">Token ${c.tk}</span><br><small class="mu">Sua profissional: ${t?E(t.brand):'—'}</small><br><br><button class="g" onclick="ctk()">Trocar profissional</button> <button class="g" onclick="sbSairC()">Sair</button><br><br><button class="g" style="color:#c0392b;border-color:#c0392b" onclick="telaExcluirCli()">Excluir minha conta</button><div id="ctb"></div></div>`:`<p class="mu" style="margin:0 0 8px">Olá, ${E(c.nm)} <span class="chip">Token ${c.tk}</span></p>`+(cv==1?bkl:(t?vcat(t):'<p class="mu">Profissional não encontrada neste aparelho. Use “Trocar profissional” na aba Conta.</p>')))+`</div>`+nv([['0','Serviços',IC.sv,'cv=0;conta()'],['1','Agendamentos',IC.ag,'cv=1;conta()'],['2','Conta',IC.us,'cv=2;conta()']],String(cv))}
 
 function rsc(id){const t=Object.values(db.t).find(x=>x.bk.some(y=>y.id==id)),b=t.bk.find(x=>x.id==id),s=t.sv.find(x=>x.id==b.sid),sp=s&&s.sp,h=(new Date(b.date+'T'+b.time)-Date.now())/36e5;
 if(h<(sp?360:48))return alert('Prazo de remarcação sem taxa: mínimo de '+(sp?'15 dias':'48 horas')+' de antecedência. Fale com a profissional pelo WhatsApp.');
@@ -621,6 +621,18 @@ function svVista(t){const h=tSv(t),mk='<div class="card"><h3>Editar serviço:',P
 if(P.length!=t.sv.length)return h;const cards=P.map(x=>mk+x),i=t.sv.findIndex(s=>s.id==svS);
 if(i>=0)return `<button class="g" onclick="svVoltar()">‹ Serviços</button>${cards[i]}`;
 return head+t.sv.map(s=>`<div class="card ajit" data-k="${E(s.id)}" onclick="svAbrir(this.dataset.k)">${s.img?`<img src="${E(s.img)}" alt="">`:''}<div><b>${E(s.n)}</b>${s.hide?' <span class="chip">pausado</span>':''}<span class="mu">${R(+s.p||0)} · ${+s.d?s.d+' min':'tempo a definir'}</span></div><i>›</i></div>`).join('')}
+/* -- excluir conta da cliente -- */
+function telaExcluirCli(){if(!SBU)return alert('Entre na sua conta para excluir.');
+ov(`<div class="sh" style="max-width:380px;border-radius:18px;margin:0 14px"><p><b>Excluir a sua conta?</b></p><p class="mu">Apaga o seu login e os seus dados de cliente neste app. Reservas já feitas continuam na agenda da profissional. Não dá para desfazer.</p><label>Sua senha</label><input id="xs" type="password" autocomplete="current-password"><label>Digite EXCLUIR</label><input id="xc" autocomplete="off"><br><br><button id="xb" onclick="excluirContaCli()">Excluir definitivamente</button> <button class="g" onclick="document.getElementById('lg').remove()">Voltar</button></div>`)}
+async function excluirContaCli(){const s=$('#xs').value,c=$('#xc').value.trim().toUpperCase(),bt=$('#xb');
+if(c!='EXCLUIR')return alert('Digite EXCLUIR para confirmar.');if(!s)return alert('Digite sua senha.');bt.disabled=true;
+try{const {error:es}=await SB.auth.signInWithPassword({email:SBU.email,password:s});if(es)return alert('Senha incorreta.');
+const {data,error}=await SB.rpc('excluir_conta_cliente',{p_confirma:'EXCLUIR'});
+if(error||!data||!data.ok)return alert((data&&data.erro)||'Não foi possível excluir agora. Nada foi apagado.');
+await SB.auth.signOut({scope:'local'});SBU=null;db.s.c=null;db.c={};db.mine=[];
+Object.values(db.t).forEach(t=>{if(t._pub&&t.bk)t.bk=t.bk.filter(b=>!b.nm)});
+save();const d=$('#lg');if(d)d.remove();route();alert('Conta excluída.')}
+finally{bt.disabled=false}}
 /* -- tela da cliente: Pix automático -- */
 function mpBlock(b){const x=bk.mpx;if(!x)return `<p>Pague com <b>Pix automático</b>: a confirmação é imediata.</p><button onclick="mpPix()">Gerar Pix automático</button>`;
 return `<img alt="QR Code Pix" style="width:200px;max-width:70%;display:block;margin:6px auto;border-radius:8px;background:#fff" src="data:image/png;base64,${x.qr}"><textarea id="pxc" readonly rows="4" onclick="this.select()">${E(x.cc)}</textarea><br><br><button onclick="cp($('#pxc').value)">Copiar código Pix</button><p class="mu">Aguardando o pagamento… esta tela confirma sozinha.</p>`}
