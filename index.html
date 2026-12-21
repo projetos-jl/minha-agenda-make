@@ -344,7 +344,7 @@ if(bk.loc=='h'&&(!(bk.ci||'').trim()||!(bk.en||'').trim()))return alert('Informe
 if(bk.loc=='h'&&fe(t,bk.ci)===null)return alert('O deslocamento para esse local precisa ser consultado pelo WhatsApp.');
 if(!$('#ac').checked)return alert('É preciso aceitar os termos para continuar.');
 if(!$('#ac2').checked)return alert('É preciso aceitar os Termos de Uso e Privacidade do aplicativo para continuar.');
-if(!t.pk)return alert('Esta profissional ainda não configurou a chave Pix. Fale com ela pelo WhatsApp.');
+if(!t.pk&&!t.mp)return alert('Esta profissional ainda não configurou a chave Pix. Fale com ela pelo WhatsApp.');
 if(bz(t,bk.date,M(bk.time),+s.d||+t.step||60)){alert('Este horário acabou de ser ocupado. Escolha outro.');bk.step=1;bk.time='';return mdl()}
 const fq=bk.loc=='h'?fe(t,bk.ci):0,fee=fq||0,tot=s.p+fee,ct=ctx(t),h=(await sha(ct)).slice(0,12);t.cv[h]=ct;
 const tsAceite=new Date().toISOString(),hT=(await sha(termosAppTexto())).slice(0,12),b={id:uid(),sid:s.id,sn:s.n,d:null,fee,fc:0,ad:bk.loc=='h'?{c:bk.ci.trim(),b:(bk.ba||'').trim(),e:bk.en.trim()}:null,loc:bk.loc,date:bk.date,time:bk.time,nm:bk.nm,wa:n55(bk.wa),em:bk.em,tot,dep:Math.round(tot*50)/100,pg:[],st:'hold',hu:Date.now()+9e5,ac:tsAceite,cv:h,tx:('MAM'+uid()+uid()).slice(0,25),
