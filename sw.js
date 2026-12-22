@@ -15,6 +15,14 @@ self.addEventListener('fetch', e => {
       .catch(() => caches.match(r).then(m => m || (r.mode === 'navigate' ? caches.match('./index.html') : Response.error())))
   );
 });
+// Notificação push de verdade (chega mesmo com o app fechado).
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (_e) {}
+  const titulo = d.titulo || 'Minha Agenda Make';
+  e.waitUntil(self.registration.showNotification(titulo, {
+    body: d.corpo || '', tag: d.tag || undefined, icon: './icon-192.png', badge: './icon-192.png', data: { url: './' }
+  }));
+});
 // Toque na notificação (nova reserva / pagamento confirmado): traz o app para a frente ou abre ele.
 self.addEventListener('notificationclick', e => {
   e.notification.close();
