@@ -691,8 +691,15 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)sbStatusCl
 
 /* -- avisos: permissão, notificação do sistema (via Service Worker), som, contador e pop-up -- */
 function ntRender(){const b=$('#ntbox');if(!b)return;const p='Notification' in window?Notification.permission:'na';
-b.innerHTML=p=='granted'?'<p>✅ Avisos ativados neste aparelho.</p><p class="mu" style="font-size:13px">Você recebe aviso de nova reserva e de pagamento confirmado enquanto o app estiver aberto ou em segundo plano. Com o app totalmente fechado, o aviso ainda não funciona (precisa de uma etapa extra, o Web Push).</p>':p=='denied'?'<p class="mu">Os avisos estão bloqueados. Libere nas configurações do navegador para este site.</p>':p=='na'?'<p class="mu">Este navegador não suporta avisos. No iPhone, instale o app na Tela de Início primeiro.</p>':'<p class="mu" style="font-size:13px">Receba um aviso na barra do celular quando entrar uma reserva ou um pagamento.</p><button onclick="ntAtivar()">Ativar avisos</button>'}
+b.innerHTML=p=='granted'?'<p>✅ Avisos ativados neste aparelho.</p><p class="mu" style="font-size:13px">Você recebe aviso de nova reserva, pagamento confirmado e remarcação.</p><button onclick="pushAtivar()">Ativar avisos mesmo com o app fechado</button><p class="mu" style="font-size:12px">No iPhone, instale o app na Tela de Início primeiro (é exigência da Apple).</p>':p=='denied'?'<p class="mu">Os avisos estão bloqueados. Libere nas configurações do navegador para este site.</p>':p=='na'?'<p class="mu">Este navegador não suporta avisos. No iPhone, instale o app na Tela de Início primeiro.</p>':'<p class="mu" style="font-size:13px">Receba um aviso na barra do celular quando entrar uma reserva ou um pagamento.</p><button onclick="ntAtivar()">Ativar avisos</button>'}
 async function ntAtivar(){const r=await Notification.requestPermission();ntRender();if(r=='granted')ntShow('Avisos ativados','Você será avisada de novas reservas.','teste')}
+function u8vapid(b){b=b.replace(/-/g,'+').replace(/_/g,'/');const raw=atob(b+'='.repeat((4-b.length%4)%4));return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)))}
+async function pushAtivar(){if(!SBU)return alert('Entre na sua conta de profissional primeiro.');if(!('serviceWorker' in navigator)||!('PushManager' in window))return alert('Este navegador não suporta esse tipo de aviso. No iPhone, instale o app na Tela de Início primeiro.');
+try{const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8vapid('BKn0IMqICKkXg7iRxJ3yEeSBkkomj0Af3sT3M5HtA_IXXKHw0QayR2hlbWnghy6jj-fKIN74LpnZV8JfbROV-TM')});
+const j=sub.toJSON(),{error}=await SB.from('push_inscricoes').upsert({endpoint:j.endpoint,user_id:SBU.id,sub:j});
+if(error)return alert('Não foi possível ativar agora. Tente de novo.');
+alert('Pronto! Agora os avisos chegam mesmo com o app fechado.')}catch(e){alert('Não foi possível ativar agora: '+(e&&e.message||e))}}
 async function ntShow(t,b,tag){try{if(!('Notification' in window)||Notification.permission!='granted')return;const reg=await navigator.serviceWorker.ready;
 reg.showNotification(t,{body:b,icon:'icon-192.png',badge:'icon-192.png',tag:tag||'mam',renotify:true,data:{url:location.href.split('#')[0]}})}catch(e){}}
 function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.type='sine';o.frequency.value=880;
@@ -706,11 +713,11 @@ const f={schema:'public',table:'reservas',filter:'token=eq.'+tk};
 sbCh=SB.channel('res-'+tk).on('postgres_changes',{event:'INSERT',...f},sbEvt).on('postgres_changes',{event:'UPDATE',...f},sbEvt).subscribe()})}
 function sbEvt(p){const t=db.t[db.s.a];if(!t||!p.new)return;const r=p.new,b={...r.dados,st:r.status},i=t.bk.findIndex(x=>x.id==b.id),ant=i>=0?t.bk[i]:null;
 if(i>=0)t.bk[i]=b;else t.bk.push(b);sbSnap[b.id]=JSON.stringify(b);
-let tp=null;if(p.eventType=='INSERT'&&!ant)tp='nova';else if(p.eventType=='UPDATE'&&ant){if(b.mp_alerta&&!ant.mp_alerta)tp='alerta';else if(ant.st!=b.st){if(b.st=='ok')tp='paga';else if(b.st=='wait')tp='wait'}}
+let tp=null;if(p.eventType=='INSERT'&&!ant)tp='nova';else if(p.eventType=='UPDATE'&&ant){if(b.mp_alerta&&!ant.mp_alerta)tp='alerta';else if(ant.st!=b.st){if(b.st=='ok')tp='paga';else if(b.st=='wait')tp='wait'}else if((b.rm||[]).length>(ant.rm||[]).length&&(b.rm[b.rm.length-1]||{}).por=='c')tp='remarcada'}
 if(at=='ag'&&!MD.innerHTML&&!document.activeElement.matches('input,select,textarea'))route();
 if(!tp)return;nvN++;nvBadge();beep();
-const ti={nova:'🔔 Nova reserva',paga:'✅ Pagamento confirmado',wait:'💬 Cliente informou o Pix',alerta:'⚠️ Pix pago, mas o horário foi perdido'}[tp],
-st={nova:'Aguardando o sinal',paga:'Pago ✅',wait:'Cliente diz que pagou — conferir',alerta:'Pago, mas a reserva estava cancelada ou o horário foi ocupado. Devolva o valor ou remarque.'}[tp];
+const ti={nova:'🔔 Nova reserva',paga:'✅ Pagamento confirmado',wait:'💬 Cliente informou o Pix',alerta:'⚠️ Pix pago, mas o horário foi perdido',remarcada:'📅 Cliente remarcou'}[tp],
+st={nova:'Aguardando o sinal',paga:'Pago ✅',wait:'Cliente diz que pagou — conferir',alerta:'Pago, mas a reserva estava cancelada ou o horário foi ocupado. Devolva o valor ou remarque.',remarcada:'Novo horário confirmado'}[tp];
 ntShow(ti,`${b.nm||'Cliente'} · ${b.sn||''} · ${br(b.date)} ${b.time||''}`,b.id);
 ov(`<div class="sh"><h3>${ti}</h3><p><b>${E(b.nm||'Cliente')}</b><br>${E(b.sn||'')}<br>${br(b.date)} às ${E(b.time||'')}<br>Pagamento: ${st}</p><br><button onclick="nvVer()">Entendi / Ver Agenda</button></div>`)}
 /* ===== INSTALAR O APP (aviso discreto no topo) ===== */
