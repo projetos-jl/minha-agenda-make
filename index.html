@@ -501,7 +501,7 @@ Object.values(db.t).forEach(t=>{if(t.ct&&t.ct.includes(' — MINHA AGENDA MAKE')
 Object.values(db.t).forEach(t=>{if(t.ct&&t.ct.includes('pelo token de atendimento')){t.ct=t.ct.replace(' (identificado(a) pelo token de atendimento vigente na plataforma)','').replace('grade de horários abertos no sistema','agenda de horários disponíveis').replace('vinculada ao token da profissional','vinculada à profissional');save()}});
 /* ===== MERCADO PAGO (Pix automático) + AVISOS EM TEMPO REAL ===== */
 /* -- painel da profissional: token do Mercado Pago (vai direto ao servidor; nunca fica no app) -- */
-async function mpLoad(){const b=$('#mpbox');if(!b)return;const {data}=await SB.rpc('mp_status');mpRender(data||{});ntRender()}
+async function mpLoad(){const b=$('#mpbox');if(!b){ntRender();return}const {data}=await SB.rpc('mp_status');mpRender(data||{});ntRender()}
 function mpRender(s){const b=$('#mpbox');if(!b)return;
 b.innerHTML=s.configurado?`<p>✅ Token configurado <b>••••••••${E(s.ultimos4||'')}</b></p><p class="mu" style="font-size:13px">As clientes pagam o sinal por Pix automático e a reserva é confirmada sozinha.</p><label>Substituir por um novo token</label><input id="mpt" type="password" autocomplete="off" placeholder="Cole o novo Access Token"><br><br><button onclick="mpSalvar()">Substituir token</button> <button class="g" onclick="mpRemover()">Remover</button>`
 :`<p class="mu" style="font-size:13px">Cole o <b>Access Token de produção</b> da sua conta Mercado Pago. Ele é guardado criptografado no servidor, não aparece de novo na tela e só o servidor consegue usá-lo.</p><label>Access Token</label><input id="mpt" type="password" autocomplete="off" placeholder="APP_USR-..."><br><br><button onclick="mpSalvar()">Salvar token</button>`}
